@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>طب کار بهاره علیمحمدی</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preload" as="image" href="icons/brand-avatar.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <img class="brand-logo" src="icons/brand-avatar.png" alt="طب کار بهاره علیمحمدی">
+        <div>
+          <h1>طب کار بهاره علیمحمدی</h1>
+          <p>سامانه پایش سلامت شغلی</p>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="dashboard">داشبورد مدیریتی</button>
+        <button class="nav-item" data-view="people">پرسنل و پرونده‌ها</button>
+        <button class="nav-item" data-view="exam">ثبت معاینه سالانه</button>
+        <button class="nav-item" data-view="analytics">تحلیل روندها</button>
+        <button class="nav-item" data-view="reports">گزارش‌گیری</button>
+        <button class="nav-item" data-view="settings">تنظیمات</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="secondary full" id="installBtn" hidden>نصب برنامه</button>
+        <small>نسخه MVP محلی — آماده اتصال به فضای ابری</small>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn" id="menuBtn">☰</button>
+        <div>
+          <h2 id="viewTitle">داشبورد مدیریتی</h2>
+          <p id="viewSubtitle">نمای کلی وضعیت سلامت شغلی کارکنان</p>
+        </div>
+        <div class="top-actions">
+          <button class="secondary" id="seedBtn">داده نمونه</button>
+          <button class="primary" data-open-modal="personModal">+ افزودن فرد</button>
+        </div>
+      </header>
+
+      <section id="dashboard" class="view active">
+        <div class="kpi-grid">
+          <article class="kpi"><span>کل پرسنل</span><strong id="kpiPeople">0</strong><small>پرونده فعال</small></article>
+          <article class="kpi"><span>معاینات ثبت‌شده</span><strong id="kpiExams">0</strong><small>سالانه/ادواری</small></article>
+          <article class="kpi warning"><span>نیازمند پیگیری</span><strong id="kpiFollowup">0</strong><small>ارجاع یا کنترل مجدد</small></article>
+          <article class="kpi danger"><span>پرریسک</span><strong id="kpiRisk">0</strong><small>بر اساس امتیاز ریسک</small></article>
+        </div>
+
+        <div class="grid two">
+          <section class="card">
+            <div class="card-head">
+              <h3>توزیع نتیجه نهایی معاینات</h3>
+              <span class="muted">آخرین معاینه هر فرد</span>
+            </div>
+            <canvas id="fitnessChart" height="220"></canvas>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h3>مشکلات شایع سلامت</h3>
+              <span class="muted">بر اساس آخرین داده‌ها</span>
+            </div>
+            <canvas id="problemsChart" height="220"></canvas>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="card-head">
+            <h3>افراد نیازمند توجه فوری</h3>
+            <span class="muted">فشار خون، قند، BMI، شنوایی، تنفس، محدودیت کاری</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>نام</th>
+                  <th>کد پرسنلی</th>
+                  <th>واحد</th>
+                  <th>آخرین سال</th>
+                  <th>ریسک</th>
+                  <th>هشدارها</th>
+                </tr>
+              </thead>
+              <tbody id="urgentRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="people" class="view">
+        <section class="card">
+          <div class="toolbar">
+            <div>
+              <h3>پرسنل و پرونده‌های سلامت</h3>
+              <p class="muted">جست‌وجو، مشاهده روند چندساله و ورود معاینه جدید</p>
+            </div>
+            <div class="toolbar-actions">
+              <input id="peopleSearch" class="input" placeholder="جست‌وجو نام، کد، واحد، شغل...">
+              <button class="primary" data-open-modal="personModal">+ فرد جدید</button>
+            </div>
+          </div>
+          <div class="people-grid" id="peopleGrid"></div>
+        </section>
+
+        <section class="card profile-card" id="profileCard" hidden>
+          <div class="card-head">
+            <div>
+              <h3 id="profileName">پرونده فرد</h3>
+              <p class="muted" id="profileMeta"></p>
+            </div>
+            <button class="secondary" id="closeProfile">بستن پرونده</button>
+          </div>
+          <div class="profile-summary" id="profileSummary"></div>
+          <div class="grid two">
+            <div>
+              <h4>روند شاخص‌های عمومی</h4>
+              <canvas id="personTrendChart" height="240"></canvas>
+            </div>
+            <div>
+              <h4>سوابق معاینات</h4>
+              <div class="timeline" id="examTimeline"></div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section id="exam" class="view">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3>ثبت معاینه شغلی / سالانه</h3>
+              <p class="muted">نتایج عمومی، آزمایشگاهی، ادیومتری، اسپیرومتری، مواجهه و نظر نهایی پزشک</p>
+            </div>
+          </div>
+
+          <form id="examForm" class="form-grid">
+            <label>انتخاب فرد
+              <select id="examPerson" required></select>
+            </label>
+            <label>سال معاینه
+              <input type="number" id="examYear" min="1390" max="1500" required placeholder="مثلاً 1405">
+            </label>
+            <label>نوع معاینه
+              <select id="examType">
+                <option>دوره‌ای</option>
+                <option>بدو استخدام</option>
+                <option>بازگشت به کار</option>
+                <option>تغییر شغل</option>
+                <option>خروج از کار</option>
+              </select>
+            </label>
+            <label>تاریخ معاینه
+              <input id="examDate" placeholder="1405/04/01">
+            </label>
+
+            <div class="section-title">شاخص‌های عمومی</div>
+            <label>قد cm<input type="number" id="height"></label>
+            <label>وزن kg<input type="number" id="weight"></label>
+            <label>BMI<input type="number" step="0.1" id="bmi" placeholder="خودکار یا دستی"></label>
+            <label>فشار خون سیستول<input type="number" id="sbp"></label>
+            <label>فشار خون دیاستول<input type="number" id="dbp"></label>
+            <label>نبض<input type="number" id="pulse"></label>
+
+            <div class="section-title">آزمایش‌ها</div>
+            <label>FBS<input type="number" id="fbs"></label>
+            <label>HbA1c<input type="number" step="0.1" id="hba1c"></label>
+            <label>Cholesterol<input type="number" id="chol"></label>
+            <label>Triglyceride<input type="number" id="tg"></label>
+            <label>LDL<input type="number" id="ldl"></label>
+            <label>HDL<input type="number" id="hdl"></label>
+            <label>Creatinine<input type="number" step="0.1" id="creatinine"></label>
+            <label>ALT<input type="number" id="alt"></label>
+            <label>AST<input type="number" id="ast"></label>
+
+            <div class="section-title">ادیومتری و اسپیرومتری</div>
+            <label>آستانه شنوایی گوش راست dB<input type="number" id="audioR"></label>
+            <label>آستانه شنوایی گوش چپ dB<input type="number" id="audioL"></label>
+            <label>FEV1 %<input type="number" id="fev1"></label>
+            <label>FVC %<input type="number" id="fvc"></label>
+            <label>FEV1/FVC %<input type="number" id="fev1fvc"></label>
+
+            <div class="section-title">مواجهه‌های شغلی</div>
+            <label class="wide">مواجهه‌ها
+              <input id="exposures" placeholder="مثلاً صدا، گردوغبار، حلال، گرما، شیفت شب">
+            </label>
+
+            <div class="section-title">نظر نهایی پزشک</div>
+            <label>نتیجه نهایی
+              <select id="fitness">
+                <option>بلامانع</option>
+                <option>مشروط</option>
+                <option>نیازمند پیگیری</option>
+                <option>عدم تناسب شغلی</option>
+              </select>
+            </label>
+            <label>محدودیت کاری
+              <input id="restriction" placeholder="مثلاً عدم کار در ارتفاع">
+            </label>
+            <label class="wide">توضیحات و پیشنهاد پزشک
+              <textarea id="doctorNote" rows="4"></textarea>
+            </label>
+
+            <div class="form-actions wide">
+              <button class="primary" type="submit">ذخیره معاینه</button>
+              <button class="secondary" type="reset">پاک کردن فرم</button>
+            </div>
+          </form>
+        </section>
+      </section>
+
+      <section id="analytics" class="view">
+        <div class="grid two">
+          <section class="card">
+            <div class="card-head">
+              <h3>تحلیل ریسک بر اساس واحد</h3>
+              <span class="muted">میانگین امتیاز ریسک</span>
+            </div>
+            <canvas id="unitRiskChart" height="260"></canvas>
+          </section>
+          <section class="card">
+            <div class="card-head">
+              <h3>تحلیل مواجهه‌ها</h3>
+              <span class="muted">تعداد افراد مواجهه‌دار</span>
+            </div>
+            <canvas id="exposureChart" height="260"></canvas>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="card-head">
+            <h3>ماتریس وضعیت سلامت</h3>
+            <span class="muted">خلاصه قابل استفاده در جلسات HSE</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>واحد</th>
+                  <th>تعداد</th>
+                  <th>پرریسک</th>
+                  <th>فشار خون بالا</th>
+                  <th>قند بالا</th>
+                  <th>افت شنوایی</th>
+                  <th>اختلال تنفسی</th>
+                </tr>
+              </thead>
+              <tbody id="matrixRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="reports" class="view">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3>گزارش‌گیری و خروجی</h3>
+              <p class="muted">خروجی CSV برای اکسل و گزارش مدیریتی متنی</p>
+            </div>
+          </div>
+          <div class="report-actions">
+            <button class="primary" id="exportPeople">خروجی CSV پرسنل</button>
+            <button class="primary" id="exportExams">خروجی CSV معاینات</button>
+            <button class="secondary" id="printReport">چاپ / ذخیره PDF داشبورد</button>
+            <button class="danger-btn" id="clearData">حذف کل داده‌ها</button>
+          </div>
+          <textarea id="managementReport" rows="16" readonly></textarea>
+        </section>
+      </section>
+
+      <section id="settings" class="view">
+        <section class="card">
+          <h3>تنظیمات سامانه</h3>
+          <p class="muted">
+            این نسخه، داده‌ها را در حافظه مرورگر همین دستگاه ذخیره می‌کند. برای استفاده سازمانی چندکاربره،
+            باید همین برنامه به Supabase/PostgreSQL یا سرور اختصاصی وصل شود.
+          </p>
+          <div class="settings-list">
+            <div><strong>نام برنامه:</strong> طب کار بهاره علیمحمدی</div>
+            <div><strong>نوع:</strong> PWA نصب‌پذیر</div>
+            <div><strong>زبان:</strong> فارسی، راست‌به‌چپ</div>
+            <div><strong>دیتا:</strong> localStorage در نسخه فعلی</div>
+            <div><strong>گام بعدی:</strong> اتصال به دیتابیس ابری، ورود کاربران، سطح دسترسی، بکاپ خودکار</div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="personModal">
+    <form method="dialog" class="modal-card" id="personForm">
+      <div class="modal-head">
+        <h3>افزودن فرد جدید</h3>
+        <button class="icon-btn modal-close-btn" type="button" id="closePersonModal">×</button>
+      </div>
+      <div class="form-grid">
+        <label>نام و نام خانوادگی<input id="personName" required></label>
+        <label>کد پرسنلی<input id="personCode" required></label>
+        <label>واحد<input id="personUnit" required placeholder="مثلاً تولید"></label>
+        <label>شغل<input id="personJob" required placeholder="مثلاً اپراتور"></label>
+        <label>سال استخدام<input type="number" id="personHireYear" placeholder="1395"></label>
+        <label>جنسیت
+          <select id="personGender">
+            <option>مرد</option>
+            <option>زن</option>
+          </select>
+        </label>
+        <label>سن<input type="number" id="personAge"></label>
+        <label>شیفت کاری
+          <select id="personShift">
+            <option>روزکار</option>
+            <option>نوبت‌کار</option>
+            <option>شب‌کار</option>
+            <option>چرخشی</option>
+          </select>
+        </label>
+      </div>
+      <div class="form-actions">
+        <button class="primary" type="submit">ذخیره فرد</button>
+        <button class="secondary" type="button" id="cancelPersonModal">انصراف</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
